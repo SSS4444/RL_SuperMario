@@ -1,75 +1,92 @@
-# RL Super Mario - Reinforcement Learning Project
+# RL Super Mario - Reinforcement Learning for Super Mario Bros
 
-This project demonstrates how to train an AI agent to play Super Mario Bros using reinforcement learning. Using the Stable Baselines3 framework with the PPO algorithm, the agent learns to navigate levels, avoid enemies, collect coins, and reach the flag pole.
+This project implements a reinforcement learning agent to play Super Mario Bros using the Stable Baselines3 framework with the PPO (Proximal Policy Optimization) algorithm. The agent learns to navigate and complete levels in the classic Nintendo game through trial and error, receiving rewards for positive behaviors.
 
-## 🎮 Project Demo
-
-![RL Super Mario Demo](https://raw.githubusercontent.com/jusway/RL_SuperMario/refs/heads/main/readme_file/record.gif)
-
-## 📋 Table of Contents
-- [Overview](#overview)
+## Table of Contents
+- [Project Overview](#project-overview)
+- [Architecture](#architecture)
 - [Installation](#installation)
 - [Usage](#usage)
-- [Architecture](#architecture)
-- [Training Details](#training-details)
+- [Training](#training)
+- [Testing](#testing)
+- [Evaluation](#evaluation)
+- [Dependencies](#dependencies)
+- [Project Structure](#project-structure)
+- [Custom Components](#custom-components)
 - [Results](#results)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [License](#license)
 
-## 📖 Overview
+## Project Overview
 
-This reinforcement learning project uses Proximal Policy Optimization (PPO) to train an AI agent to play Super Mario Bros. The agent learns through trial and error, receiving rewards for positive behaviors such as:
-- Collecting coins (+200 reward)
-- Reaching the flag (+200 reward)
-- Advancing in the game (score-based rewards)
-- Avoiding death (-500 penalty)
+The RL Super Mario project uses reinforcement learning to train an AI agent that can play Super Mario Bros. The agent learns through interaction with the gym-super-mario-bros environment, receiving rewards for positive behaviors such as:
+- Collecting coins
+- Reaching the flag
+- Advancing in the game
+- Avoiding death
 
-The project utilizes the gym-super-mario-bros environment with various preprocessing steps to optimize training efficiency.
+Key features include:
+- Frame skipping to reduce computational load (4 frames per action)
+- Grayscale and resizing of game observations to 84x84 for efficiency
+- Frame stacking to give the agent temporal information (4 consecutive frames)
+- Custom reward system to encourage desired behaviors
+- Multiple environment training with 48 parallel environments
+- Checkpoint saving for resuming training and model evaluation
 
-## 🔧 Installation
+## Architecture
+
+### Core Components
+- `train_model.py` - Main training script implementing the PPO training loop
+- `test_model.py` - Script for testing/playing with a trained model
+- `test_obs.py` - Contains environment setup function with preprocessing steps
+- `my_wrapper.py` - Custom wrappers for environment preprocessing
+- `my_callback.py` - Custom callbacks for training
+- `score.py` - Script for scoring model performance and generating videos
+
+### Training Pipeline
+1. Environment preprocessing (frame skipping, grayscaling, resizing)
+2. Frame stacking for temporal information
+3. Custom reward shaping
+4. PPO algorithm training with multiple parallel environments
+5. Model checkpointing based on performance
+
+## Installation
 
 ### Prerequisites
-- Python 3.8 or higher
-- CUDA-compatible GPU (recommended for faster training)
+- Python 3.8+
+- CUDA-compatible GPU (recommended for training)
 
-### Setup Instructions
-
-1. **Clone the repository:**
+### Setup
 ```bash
-git clone https://github.com/jusway/RL_SuperMario.git
+# Clone the repository
+git clone <repository-url>
 cd RL_SuperMario
-```
 
-2. **Install dependencies using uv (recommended):**
-```bash
-uv sync --python 3.8
+# Create virtual environment
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-**Note:** After running `uv sync`, you may need to reinstall requirements.txt dependencies. Also, adjust the CUDA version in pyproject.toml according to your system setup.
+Note: After running `uv sync`, you may need to reinstall requirements.txt dependencies. Also, adjust the CUDA version in pyproject.toml according to your system setup.
 
-3. **Alternative: Manual installation with pip:**
-```bash
-pip install -r requirements.txt
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu117
-```
-
-## 🚀 Usage
+## Usage
 
 ### Training
 To start training the model:
 ```bash
-python train.py
+python train_model.py
 ```
 
-The training process includes:
-- 40 million total timesteps
-- Frame skipping (4 frames per action)
-- Grayscale and resize observations to 84x84
-- Stack 4 frames to provide temporal information
-- Save best models based on training rewards
-- Log progress to TensorBoard
+This will begin the PPO training process with the following parameters:
+- Total timesteps: 40 million
+- Learning rate: Linear schedule from 2e-4 to 1e-5
+- Batch size: 1024
+- Gamma (discount factor): 0.95
+- Entropy coefficient: 0.1
+- Device: CUDA (if available)
+
+Models are saved during training based on performance.
 
 ### Testing/Playing
 To test a trained model:
@@ -77,143 +94,94 @@ To test a trained model:
 python test_model.py
 ```
 
-This will load the best saved model and run it in the game environment, displaying gameplay in real-time.
+This will load the best saved model and run it in the game environment, showing the gameplay in real-time.
 
-### Monitoring Training Progress
-You can monitor training progress using TensorBoard:
+### Evaluation
+To evaluate the model across multiple episodes and generate a video:
 ```bash
-tensorboard --logdir tensorboard_log
+python score.py
 ```
 
-## 🏗️ Architecture
+This runs the agent for multiple episodes and records the gameplay as an MP4 video.
 
-### Project Structure
+## Training Configuration
+
+The training uses PPO with the following key hyperparameters:
+- Policy: CnnPolicy (Convolutional Neural Network)
+- Learning rate: Linear schedule from 2e-4 to 1e-5
+- Entropy coefficient: 0.1 (to encourage exploration)
+- GAE lambda: 0.92
+- N epochs: 8 (number of training epochs per update)
+- Clip range: Linear schedule from 0.25 to 0.1
+- Maximum gradient norm: 0.5 (for gradient clipping)
+- Value function coefficient: 0.75
+- Number of parallel environments: 48
+- Frames stacked: 4 consecutive frames to provide temporal information
+
+## Custom Components
+
+### Wrappers
+- `MaxAndSkipEnv` - Solves NES flickering issues by taking the max of recent frames
+- `CustomRewardWrapper` - Custom reward shaping to encourage desired behaviors
+- `SkipFrameWrapper` - Wrapper to skip frames to reduce computational load
+
+### Callbacks
+Custom callbacks for training that handle:
+- Model checkpointing based on performance
+- Logging training metrics
+- Early stopping if needed
+
+## Project Structure
+
 ```
 RL_SuperMario/
-├── main.py                 # Entry point (basic script)
-├── train.py               # Training script with PPO implementation
-├── test_model.py          # Testing script for trained models
-├── util_class.py          # Custom classes and wrappers
-├── pyproject.toml         # Project configuration and dependencies
-├── requirements.txt       # Python dependencies
-├── tensorboard_log/       # Training logs for TensorBoard
-├── monitor_log/           # Model checkpoints and monitoring data
-└── test/                  # Test scripts
+├── train_model.py          # Main training script
+├── test_model.py           # Testing/playing script
+├── test_obs.py             # Environment setup
+├── my_wrapper.py           # Custom environment wrappers
+├── my_callback.py          # Custom training callbacks
+├── score.py                # Model evaluation and video generation
+├── main.py                 # Basic placeholder script
+├── requirements.txt        # Python dependencies
+├── best_model1/            # Directory for storing best models
+├── callback_logs1/         # Directory for callback logs
+├── mario_logs/             # Directory for training logs
+└── readme_file/            # Documentation images and files
 ```
 
-### Key Components
+## Dependencies
 
-#### train.py
-- Implements PPO training loop
-- Sets up the Mario environment with preprocessing
-- Configures hyperparameters
-- Implements callbacks for saving best models
-- Handles environment preprocessing (frame skipping, grayscaling, resizing)
+- gym-super-mario-bros - Nintendo Super Mario Bros environment for Gym
+- stable_baselines3 - Reinforcement learning library
+- torch - PyTorch deep learning framework
+- OpenCV - For image processing
+- nes_py - NES emulator
+- numpy - Numerical computing
+- matplotlib - For plotting and visualization
 
-#### util_class.py
-- `SaveOnBestTrainingRewardCallback`: Saves best model based on training rewards
-- `SkipFrame`: Skips frames to improve computational efficiency
-- `RewardWrapper`: Custom reward shaping for better learning
+## Results
 
-#### test_model.py
-- Loads and runs trained models
-- Displays real-time gameplay
+The trained agent learns to:
+- Navigate levels efficiently
+- Avoid enemies and obstacles
+- Collect coins and power-ups
+- Reach the flag consistently
+- Handle complex platforming challenges
 
-### Environment Preprocessing
-1. **Frame Skipping**: Reduces computational load by processing every 4th frame
-2. **Grayscale Conversion**: Reduces input dimensionality
-3. **Resizing**: Normalizes input to 84x84 pixels
-4. **Frame Stacking**: Combines 4 consecutive frames for temporal information
+## Contributing
 
-## 📊 Training Details
-
-### Algorithm: PPO (Proximal Policy Optimization)
-- **Policy**: CNN-based (CnnPolicy)
-- **Total Timesteps**: 40 million
-- **Learning Rate**: 3e-4
-- **Batch Size**: 8192
-- **Gamma (Discount Factor)**: 0.95
-- **GAE Lambda**: 0.95
-- **Entropy Coefficient**: 0.1 (encourages exploration)
-- **N Epochs**: 10 (training epochs per update)
-- **Clip Range**: 0.1
-- **Max Gradient Norm**: 0.8 (for gradient clipping)
-
-### Environment Configuration
-- **Action Space**: Simple movement (limited actions for easier learning)
-- **Observation Space**: 84x84 grayscale images stacked 4 frames
-- **Reward Shaping**: Custom rewards for coins, flags, progress, and penalties for death
-
-## 📈 Results
-
-The trained model learns to:
-- Navigate through levels successfully
-- Jump over obstacles and enemies
-- Collect coins and items
-- Reach the flag pole consistently
-- Avoid getting killed by enemies or falling into pits
-
-Training typically takes several hours to days depending on hardware, with visible improvements over time.
-
-## 🛠️ Troubleshooting
-
-### Common Issues
-
-1. **Dependency Installation Problems**:
-   - Make sure you have the correct Python version (3.8+)
-   - Update pip: `pip install --upgrade pip`
-   - For CUDA issues, check your GPU compatibility and install the correct PyTorch version
-
-2. **Memory Issues**:
-   - Reduce the batch size in train.py if running out of memory
-   - Use fewer parallel environments (reduce num_envs)
-
-3. **Performance Issues**:
-   - Ensure CUDA is properly installed and PyTorch is using GPU
-   - Close other GPU-intensive applications
-
-4. **Environment Errors**:
-   - If you encounter issues with gym-super-mario-bros, try reinstalling it
-   - Make sure you have the required system libraries for OpenCV
-
-### Video Tutorial
-For detailed installation and setup instructions, check out the video tutorial series:
-[强化学习训练超级马里奥（stablebaseline3框架）](https://www.bilibili.com/video/BV1CERYY3EjA/?p=2&share_source=copy_web&vd_source=dbb60edcfbcee053b3e3e7aa16ec24be)
-
-## 🤝 Contributing
-
-Contributions are welcome! Here are some ways you can contribute:
-- Report bugs and issues
-- Suggest new features
-- Improve documentation
-- Add new environment configurations
-- Optimize training algorithms
-
-To contribute:
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## 📚 Learning Resources
+## License
 
-### Prerequisites Knowledge
-![Prerequisites](https://github.com/jusway/RL_SuperMario/blob/main/readme_file/%E8%AF%BE%E7%A8%8B%E5%89%8D%E7%BD%AE%E7%9F%A5%E8%AF%86.png?raw=true)
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-### Video Series
-![Video List](https://github.com/jusway/RL_SuperMario/blob/main/readme_file/%E8%A7%86%E9%A2%91%E9%80%89%E9%9B%86.png?raw=true)
+## Acknowledgments
 
-## 📄 License
-
-This project is available for educational purposes. See the original repository for specific licensing information.
-
-## 🙏 Acknowledgments
-
-Special thanks to the creators of:
-- Stable Baselines3 for the reinforcement learning framework
-- gym-super-mario-bros for the game environment
-- The reinforcement learning community for their resources and tutorials
-
-## 📞 Contact
-
-For questions or support, please open an issue in the repository or refer to the video tutorial series for additional guidance.
+- Thanks to the Stable Baselines3 team for providing the RL framework
+- Thanks to the gym-super-mario-bros creators for the environment
+- Thanks to the OpenAI team for the original PPO algorithm
