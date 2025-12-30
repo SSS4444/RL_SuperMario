@@ -64,10 +64,12 @@ reword 9k多
 1-3在第一个小坑失败
 ![img_1.png](asset/img_1.png)
 
-ssh -L 6006:127.0.0.1:6006 gangod@10.122.202.53 -p 20001
-
-
+ssh -L 17001:127.0.0.1:17001 gangod@10.122.202.53 -p 20001
+ ssh -L 6008:127.0.0.1:6008 gangod@10.122.202.53 -p 20001
+source .venv/bin/activate
 ### 下一步建议
+
+![img.png](img.png)
 1.MaxAndSkipEnv(不只是简单跳帧)
 2.ICM加好奇心
-3.
+3.IMPALA CNN,嘻嘻嘻。目前还是背板操作

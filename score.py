@@ -5,14 +5,29 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecFrameStack
 from pyvirtualdisplay import Display
 
-# 假设 test_obs.py 中的 make_env 就在当前目录下
-from test_obs import make_env
+import gym
+from numpy import shape
+from stable_baselines3 import PPO
+import matplotlib.pyplot as plt
+from nes_py.wrappers import JoypadSpace
+import gym_super_mario_bros
+from gym_super_mario_bros.actions import SIMPLE_MOVEMENT
+from gym.wrappers import GrayScaleObservation,ResizeObservation
+from my_wrapper import SkipFrameWrapper
+
+def make_env():
+    env = gym_super_mario_bros.make('SuperMarioBros-3-2-v0')
+    env = JoypadSpace(env, SIMPLE_MOVEMENT)
+    env = SkipFrameWrapper(env, skip=4)
+    env = GrayScaleObservation(env, keep_dim=True)
+    env = ResizeObservation(env, shape=(84,84))
+    return env
 
 if __name__ == '__main__':
     # --- 配置参数 ---
-    MAX_EPISODES = 5  # 要跑的最大游戏局数
-    MAX_TOTAL_STEPS = 10000  # 最大总步数限制
-    VIDEO_FILENAME = "result_mario_multi_run.mp4"
+    MAX_EPISODES = 1  # 要跑的最大游戏局数
+    MAX_TOTAL_STEPS = 5000  # 最大总步数限制
+    VIDEO_FILENAME = "result_mario_multi_run-1_1_2.mp4"
     # ----------------
 
     # 1. 启动虚拟显示器
@@ -32,6 +47,10 @@ if __name__ == '__main__':
     print("📥 加载模型...")
     # 请确保路径正确
     model = PPO.load('best_model1/best_model.zip', env=vec_env)
+    # model = PPO.load('best_model1/best_model.zip', env=vec_env)
+    model = PPO.load('best_models/mario_run_3_gamma95/best_model.zip', env=vec_env)
+    model = PPO.load('best_models/mario_mix_1234_0_48_weighted/best_model.zip', env=vec_env)
+    # model = PPO.load('best_models/mario_mix_2_2/best_model.zip', env=vec_env)
 
     # 3. 变量初始化
     obs = vec_env.reset()
